@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Satellite Positioning Error Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .upload-section {
+            padding: 40px;
+            background: #f8f9fa;
+        }
+        
+        .upload-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .file-input-wrapper {
+            background: white;
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .file-input-wrapper:hover {
+            border-color: #764ba2;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+        
+        .file-input-wrapper.has-file {
+            border-color: #28a745;
+            background: #f0fff4;
+        }
+        
+        .file-input-wrapper input[type="file"] {
+            display: none;
+        }
+        
+        .file-input-wrapper label {
+            cursor: pointer;
+            display: block;
+        }
+        
+        .file-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+        
+        .file-label {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .file-name {
+            font-size: 0.9em;
+            color: #28a745;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        
+        .analyze-btn {
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.3em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .analyze-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            display: none;
+            padding: 40px;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        
+        .section-title {
+            font-size: 1.8em;
+            color: #333;
+            margin: 30px 0 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .metric-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .satellite-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .sat-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .sat-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .sat-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .sat-stat:last-child {
+            border-bottom: none;
+        }
+        
+        .plot-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .plot-container img {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+        }
+        
+        .error-message {
+            background: #ff4444;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .feature-importance {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .feature-bar {
+            margin: 15px 0;
+        }
+        
+        .feature-label {
+            font-size: 0.9em;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .feature-progress {
+            background: #e0e0e0;
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .feature-fill {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛰️ Satellite Positioning Error Analysis</h1>
+            <p>Upload satellite error data files to perform comprehensive time series analysis</p>
+        </div>
+        
+        <div class="upload-section">
+            <form id="uploadForm">
+                <div class="upload-container">
+                    <div class="file-input-wrapper" id="geo-wrapper">
+                        <input type="file" id="geo_file" name="geo_file" accept=".txt" required>
+                        <label for="geo_file">
+                            <div class="file-icon">📡</div>
+                            <div class="file-label">GEO Satellite Data</div>
+                            <div style="color: #666; font-size: 0.9em;">Geostationary Orbit</div>
+                            <div class="file-name" id="geo-name"></div>
+                        </label>
+                    </div>
+                    
+                    <div class="file-input-wrapper" id="meo-wrapper">
+                        <input type="file" id="meo_file" name="meo_file" accept=".txt" required>
+                        <label for="meo_file">
+                            <div class="file-icon">🌍</div>
+                            <div class="file-label">MEO Satellite Data</div>
+                            <div style="color: #666; font-size: 0.9em;">Medium Earth Orbit</div>
+                            <div class="file-name" id="meo-name"></div>
+                        </label>
+                    </div>
+                    
+                    <div class="file-input-wrapper" id="meo2-wrapper">
+                        <input type="file" id="meo2_file" name="meo2_file" accept=".txt" required>
+                        <label for="meo2_file">
+                            <div class="file-icon">🌐</div>
+                            <div class="file-label">MEO2 Satellite Data</div>
+                            <div style="color: #666; font-size: 0.9em;">Medium Earth Orbit 2</div>
+                            <div class="file-name" id="meo2-name"></div>
+                        </label>
+                    </div>
+                </div>
+                
+                <button type="submit" class="analyze-btn" id="analyzeBtn">
+                    🚀 Analyze Satellite Data
+                </button>
+            </form>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <h2>Analyzing Satellite Data...</h2>
+            <p style="color: #666; margin-top: 10px;">Processing time series and training models...</p>
+        </div>
+        
+        <div class="results" id="results">
+            <h2 class="section-title">📊 Dataset Overview</h2>
+            <div class="results-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Samples</div>
+                    <div class="stat-value" id="total-samples">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">GEO Samples</div>
+                    <div class="stat-value" id="geo-samples">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">MEO Samples</div>
+                    <div class="stat-value" id="meo-samples">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">MEO2 Samples</div>
+                    <div class="stat-value" id="meo2-samples">-</div>
+                </div>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
+                <strong>Date Range:</strong> <span id="date-range">-</span>
+            </div>
+            
+            <h2 class="section-title">🎯 Model Performance</h2>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Test RMSE</div>
+                    <div class="metric-value" id="test-rmse">-</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Test R²</div>
+                    <div class="metric-value" id="test-r2">-</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Test MAE</div>
+                    <div class="metric-value" id="test-mae">-</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Train RMSE</div>
+                    <div class="metric-value" id="train-rmse">-</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Train R²</div>
+                    <div class="metric-value" id="train-r2">-</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Train MAE</div>
+                    <div class="metric-value" id="train-mae">-</div>
+                </div>
+            </div>
+            
+            <h2 class="section-title">🛰️ Satellite Statistics</h2>
+            <div class="satellite-stats" id="sat-stats"></div>
+            
+            <h2 class="section-title">⭐ Feature Importance</h2>
+            <div class="feature-importance" id="feature-importance"></div>
+            
+            <h2 class="section-title">📈 Comprehensive Analysis Plots</h2>
+            <div class="plot-container">
+                <img id="plot-image" src="" alt="Analysis Plots">
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // File input handlers
+        document.getElementById('geo_file').addEventListener('change', function(e) {
+            handleFileSelect(e, 'geo-wrapper', 'geo-name');
+        });
+        
+        document.getElementById('meo_file').addEventListener('change', function(e) {
+            handleFileSelect(e, 'meo-wrapper', 'meo-name');
+        });
+        
+        document.getElementById('meo2_file').addEventListener('change', function(e) {
+            handleFileSelect(e, 'meo2-wrapper', 'meo2-name');
+        });
+        
+        function handleFileSelect(event, wrapperId, nameId) {
+            const file = event.target.files[0];
+            if (file) {
+                document.getElementById(wrapperId).classList.add('has-file');
+                document.getElementById(nameId).textContent = '✓ ' + file.name;
+            }
+        }
+        
+        // Form submission
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('geo_file', document.getElementById('geo_file').files[0]);
+            formData.append('meo_file', document.getElementById('meo_file').files[0]);
+            formData.append('meo2_file', document.getElementById('meo2_file').files[0]);
+            
+            // Show loading
+            document.querySelector('.upload-section').style.display = 'none';
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                displayResults(data);
+                
+                // Hide loading, show results
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('results').style.display = 'block';
+                
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.querySelector('.upload-section').style.display = 'block';
+                alert('Error: ' + error.message);
+            }
+        });
+        
+        function displayResults(data) {
+            // Dataset overview
+            document.getElementById('total-samples').textContent = data.total_samples.toLocaleString();
+            document.getElementById('geo-samples').textContent = data.geo_samples.toLocaleString();
+            document.getElementById('meo-samples').textContent = data.meo_samples.toLocaleString();
+            document.getElementById('meo2-samples').textContent = data.meo2_samples.toLocaleString();
+            document.getElementById('date-range').textContent = 
+                data.date_range.start + ' to ' + data.date_range.end;
+            
+            // Model metrics
+            const metrics = data.metrics;
+            document.getElementById('test-rmse').textContent = metrics.test_rmse.toFixed(4) + ' m';
+            document.getElementById('test-r2').textContent = metrics.test_r2.toFixed(4);
+            document.getElementById('test-mae').textContent = metrics.test_mae.toFixed(4) + ' m';
+            document.getElementById('train-rmse').textContent = metrics.train_rmse.toFixed(4) + ' m';
+            document.getElementById('train-r2').textContent = metrics.train_r2.toFixed(4);
+            document.getElementById('train-mae').textContent = metrics.train_mae.toFixed(4) + ' m';
+            
+            // Satellite statistics
+            const satStatsContainer = document.getElementById('sat-stats');
+            satStatsContainer.innerHTML = '';
+            
+            const satTypes = ['GEO', 'MEO', 'MEO2'];
+            const satColors = {
+                'GEO': '#667eea',
+                'MEO': '#28a745',
+                'MEO2': '#ff6b6b'
+            };
+            
+            satTypes.forEach(satType => {
+                const stats = data.sat_stats[satType];
+                const card = document.createElement('div');
+                card.className = 'sat-card';
+                card.style.borderLeftColor = satColors[satType];
+                card.innerHTML = `
+                    <h3>${satType} Satellite</h3>
+                    <div class="sat-stat">
+                        <span>Sample Count:</span>
+                        <strong>${stats.count.toLocaleString()}</strong>
+                    </div>
+                    <div class="sat-stat">
+                        <span>Mean Error:</span>
+                        <strong>${stats.mean_error.toFixed(4)} m</strong>
+                    </div>
+                    <div class="sat-stat">
+                        <span>Median Error:</span>
+                        <strong>${stats.median_error.toFixed(4)} m</strong>
+                    </div>
+                    <div class="sat-stat">
+                        <span>Std Deviation:</span>
+                        <strong>${stats.std_error.toFixed(4)} m</strong>
+                    </div>
+                    <div class="sat-stat">
+                        <span>Max Error:</span>
+                        <strong>${stats.max_error.toFixed(4)} m</strong>
+                    </div>
+                    <div class="sat-stat">
+                        <span>95th Percentile:</span>
+                        <strong>${stats.p95_error.toFixed(4)} m</strong>
+                    </div>
+                `;
+                satStatsContainer.appendChild(card);
+            });
+            
+            // Feature importance
+            const featureContainer = document.getElementById('feature-importance');
+            featureContainer.innerHTML = '<h3 style="margin-bottom: 20px;">Random Forest Feature Importance</h3>';
+            
+            const features = data.feature_importance;
+            const sortedFeatures = Object.entries(features)
+                .sort((a, b) => b[1] - a[1]);
+            
+            const maxImportance = sortedFeatures[0][1];
+            
+            sortedFeatures.forEach(([feature, importance]) => {
+                const percentage = (importance / maxImportance * 100);
+                const featureBar = document.createElement('div');
+                featureBar.className = 'feature-bar';
+                featureBar.innerHTML = `
+                    <div class="feature-label">${feature}</div>
+                    <div class="feature-progress">
+                        <div class="feature-fill" style="width: ${percentage}%">
+                            ${importance.toFixed(4)}
+                        </div>
+                    </div>
+                `;
+                featureContainer.appendChild(featureBar);
+            });
+            
+            // Plot
+            document.getElementById('plot-image').src = 'data:image/png;base64,' + data.plot;
+        }
+    </script>
+</body>
+</html>
